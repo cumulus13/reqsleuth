@@ -1,0 +1,55 @@
+[package]
+name = "reqsleuth"
+version = "0.1.1"
+edition = "2021"
+rust-version = "1.80"
+authors = ["reqsleuth contributors"]
+description = "Fast CLI that scans Python projects, separates stdlib / local / third-party imports and generates requirements.txt"
+license = "MIT"
+repository = "https://github.com/YOUR_GITHUB_USER/reqsleuth"
+homepage = "https://github.com/YOUR_GITHUB_USER/reqsleuth"
+documentation = "https://docs.rs/reqsleuth"
+readme = "README.md"
+keywords = ["python", "requirements", "imports", "dependencies", "cli"]
+categories = ["command-line-utilities", "development-tools"]
+exclude = [".github/", "*.zip"]
+
+[lib]
+name = "reqsleuth"
+path = "src/lib.rs"
+
+[[bin]]
+name = "reqsleuth"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4.5", features = ["derive"] }
+clap_complete = "4.5"
+globset = "0.4"
+ignore = "0.4"
+rayon = "1.10"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.8"
+
+[dev-dependencies]
+tempfile = "3"
+
+[package.metadata.binstall]
+pkg-url = "{ repo }/releases/download/v{ version }/{ name }-v{ version }-{ target }{ archive-suffix }"
+bin-dir = "{ name }-v{ version }-{ target }/{ bin }{ binary-ext }"
+pkg-fmt = "tgz"
+
+[package.metadata.binstall.overrides.x86_64-pc-windows-msvc]
+pkg-fmt = "zip"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+strip = true
+panic = "abort"

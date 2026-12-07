@@ -1,0 +1,7 @@
+- id: reqsleuth-check
+  name: requirements.txt lists every third-party import
+  description: Fails when requirements.txt misses packages that the code imports.
+  entry: reqsleuth --check
+  language: system
+  pass_filenames: false
+  types: [python]

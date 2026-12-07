@@ -1,0 +1,10 @@
+# Copy to .reqsleuth.toml
+exclude = ["tests", "docs"]
+ignore = ["setuptools"]
+skip-type-checking = false
+dynamic = true
+notebooks = false
+# output = "requirements.txt"
+
+[map]
+# yaml = "ruamel.yaml"
