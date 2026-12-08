@@ -10,6 +10,7 @@ use anyhow::{bail, Context, Result};
 use clap::CommandFactory;
 
 use crate::analyze::{analyze, AnalyzeOptions};
+use clap_version_flag::colorful_version;
 use crate::cli::{Cli, Format};
 use crate::config::Config;
 use crate::mapping::DistMap;
@@ -91,6 +92,11 @@ fn build_map(config: &Config, cli: &Cli) -> Result<DistMap> {
 
 /// Runs the CLI and returns the process exit code.
 pub fn run(cli: Cli) -> Result<ExitCode> {
+    let args: Vec<String> = std::env::args().collect();
+    if args.len() == 2 && (args[1] == "-V" || args[1] == "--version") {
+        let version = colorful_version!();
+        version.print_and_exit();
+    }
     if let Some(shell) = cli.completions {
         let mut command = Cli::command();
         clap_complete::generate(shell, &mut command, "reqsleuth", &mut std::io::stdout());

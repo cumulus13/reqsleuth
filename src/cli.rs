@@ -3,6 +3,7 @@
 use std::path::PathBuf;
 
 use clap::{ArgAction, Parser, ValueEnum};
+use clap_color_help::default_styles;
 
 use crate::versions::PinMode;
 
@@ -22,6 +23,7 @@ pub enum Format {
 #[command(
     name = "reqsleuth",
     version,
+    styles = default_styles(),
     about = "Detect third-party Python imports and generate requirements.txt",
     long_about = "reqsleuth scans Python files (recursively), classifies every import as \
 standard library (built-in), local or third-party, and writes the third-party \
