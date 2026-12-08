@@ -1,13 +1,13 @@
 [package]
 name = "reqsleuth"
-version = "0.1.5"
+version = "0.1.6"
 edition = "2021"
 rust-version = "1.85"
 authors = ["reqsleuth contributors"]
 description = "Fast CLI that scans Python projects, separates stdlib / local / third-party imports and generates requirements.txt"
 license = "MIT"
-repository = "https://github.com/YOUR_GITHUB_USER/reqsleuth"
-homepage = "https://github.com/YOUR_GITHUB_USER/reqsleuth"
+repository = "https://github.com/cumulus13/reqsleuth"
+homepage = "https://github.com/cumulus13/reqsleuth"
 documentation = "https://docs.rs/reqsleuth"
 readme = "README.md"
 keywords = ["python", "requirements", "imports", "dependencies", "cli"]
