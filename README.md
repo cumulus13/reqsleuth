@@ -1,6 +1,6 @@
 # reqsleuth
 
-[![CI](https://github.com/YOUR_GITHUB_USER/reqsleuth/actions/workflows/ci.yml/badge.svg)](https://github.com/YOUR_GITHUB_USER/reqsleuth/actions/workflows/ci.yml)
+[![CI](https://github.com/cumulus13/reqsleuth/actions/workflows/ci.yml/badge.svg)](https://github.com/cumulus13/reqsleuth/actions/workflows/ci.yml)
 [![crates.io](https://img.shields.io/crates/v/reqsleuth.svg)](https://crates.io/crates/reqsleuth)
 [![docs.rs](https://img.shields.io/docsrs/reqsleuth)](https://docs.rs/reqsleuth)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -34,13 +34,13 @@
 cargo install reqsleuth
 ```
 
-Prebuilt binaries for Linux, macOS and Windows are attached to every [GitHub release](https://github.com/YOUR_GITHUB_USER/reqsleuth/releases) and work with `cargo binstall reqsleuth`.
+Prebuilt binaries for Linux, macOS and Windows are attached to every [GitHub release](https://github.com/cumulus13/reqsleuth/releases) and work with `cargo binstall reqsleuth`.
 
 Use it as a [pre-commit](https://pre-commit.com) hook:
 
 ```yaml
 repos:
-  - repo: https://github.com/YOUR_GITHUB_USER/reqsleuth
+  - repo: https://github.com/cumulus13/reqsleuth
     rev: v0.1.0
     hooks:
       - id: reqsleuth-check
