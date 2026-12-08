@@ -1,9 +1,9 @@
 [package]
 name = "reqsleuth"
-version = "0.1.7"
+version = "0.1.8"
 edition = "2021"
 rust-version = "1.85"
-authors = ["reqsleuth contributors"]
+authors = ["Hadi Cahyadi <cumulus13@gmail.com>"]
 description = "Fast CLI that scans Python projects, separates stdlib / local / third-party imports and generates requirements.txt"
 license = "MIT"
 repository = "https://github.com/cumulus13/reqsleuth"
