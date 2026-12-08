@@ -104,8 +104,8 @@ fn build_globset(patterns: &[String]) -> Result<GlobSet> {
             variants.push(format!("{prefixed}/**"));
         }
         for variant in variants {
-            let glob = Glob::new(&variant)
-                .with_context(|| format!("invalid exclude pattern '{raw}'"))?;
+            let glob =
+                Glob::new(&variant).with_context(|| format!("invalid exclude pattern '{raw}'"))?;
             builder.add(glob);
         }
     }
@@ -332,7 +332,10 @@ mod tests {
 
     #[test]
     fn skips_virtualenvs_and_caches() {
-        let tmp = tempfile::Builder::new().prefix("reqsleuth-").tempdir().unwrap();
+        let tmp = tempfile::Builder::new()
+            .prefix("reqsleuth-")
+            .tempdir()
+            .unwrap();
         write(tmp.path(), "app.py", "import os\n");
         write(tmp.path(), "env/pyvenv.cfg", "home = /usr\n");
         write(tmp.path(), "env/lib/x.py", "import nope\n");
@@ -344,7 +347,10 @@ mod tests {
 
     #[test]
     fn exclude_globs_work() {
-        let tmp = tempfile::Builder::new().prefix("reqsleuth-").tempdir().unwrap();
+        let tmp = tempfile::Builder::new()
+            .prefix("reqsleuth-")
+            .tempdir()
+            .unwrap();
         write(tmp.path(), "src/a.py", "");
         write(tmp.path(), "tests/b.py", "");
         write(tmp.path(), "src/migrations/c.py", "");
@@ -356,7 +362,10 @@ mod tests {
 
     #[test]
     fn notebooks_are_opt_in() {
-        let tmp = tempfile::Builder::new().prefix("reqsleuth-").tempdir().unwrap();
+        let tmp = tempfile::Builder::new()
+            .prefix("reqsleuth-")
+            .tempdir()
+            .unwrap();
         write(
             tmp.path(),
             "n.ipynb",
@@ -368,7 +377,11 @@ mod tests {
         opts.notebooks = true;
         let found = discover(&opts).unwrap();
         let reports = parse_files(&found.files, ExtractOptions::default());
-        let modules: Vec<&str> = reports[0].imports.iter().map(|i| i.module.as_str()).collect();
+        let modules: Vec<&str> = reports[0]
+            .imports
+            .iter()
+            .map(|i| i.module.as_str())
+            .collect();
         assert_eq!(modules, ["seaborn", "os"]);
     }
 }

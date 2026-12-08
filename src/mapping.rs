@@ -217,7 +217,10 @@ mod tests {
     fn namespace_heuristics() {
         let m = DistMap::builtin();
         assert_eq!(m.resolve("google.cloud.storage"), "google-cloud-storage");
-        assert_eq!(m.resolve("google.cloud.secret_manager"), "google-cloud-secret-manager");
+        assert_eq!(
+            m.resolve("google.cloud.secret_manager"),
+            "google-cloud-secret-manager"
+        );
         assert_eq!(m.resolve("azure.storage.blob"), "azure-storage-blob");
         assert_eq!(m.resolve("azure.identity"), "azure-identity");
     }
@@ -230,7 +233,10 @@ mod tests {
         let dists: Vec<&str> = got.iter().map(|(_, d)| d.as_str()).collect();
         assert_eq!(dists, ["google-cloud-storage", "google-cloud-bigquery"]);
 
-        let got = m.resolve_import("azure.storage.blob", &["BlobClient".to_string(), "ContainerClient".to_string()]);
+        let got = m.resolve_import(
+            "azure.storage.blob",
+            &["BlobClient".to_string(), "ContainerClient".to_string()],
+        );
         assert_eq!(got.len(), 1);
         assert_eq!(got[0].1, "azure-storage-blob");
 

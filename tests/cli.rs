@@ -59,7 +59,11 @@ fn generates_requirements_file() {
 #[test]
 fn json_goes_to_stdout_by_default() {
     let dir = project();
-    let output = bin().arg(dir.path()).args(["-q", "-f", "json"]).output().unwrap();
+    let output = bin()
+        .arg(dir.path())
+        .args(["-q", "-f", "json"])
+        .output()
+        .unwrap();
     assert!(output.status.success());
     let value: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
     assert_eq!(value["external"]["requests"]["name"], "requests");
@@ -172,7 +176,11 @@ fn notebooks_are_opt_in() {
         "analysis.ipynb",
         r#"{"cells":[{"cell_type":"code","source":["import seaborn\n"]}]}"#,
     );
-    let off = bin().arg(dir.path()).args(["-q", "-o", "-"]).output().unwrap();
+    let off = bin()
+        .arg(dir.path())
+        .args(["-q", "-o", "-"])
+        .output()
+        .unwrap();
     assert!(!String::from_utf8_lossy(&off.stdout).contains("seaborn"));
     let on = bin()
         .arg(dir.path())
@@ -184,7 +192,11 @@ fn notebooks_are_opt_in() {
 
 #[test]
 fn missing_path_is_an_error() {
-    let status = bin().arg("/definitely/not/here").arg("-q").status().unwrap();
+    let status = bin()
+        .arg("/definitely/not/here")
+        .arg("-q")
+        .status()
+        .unwrap();
     assert_eq!(status.code(), Some(2));
 }
 
@@ -197,7 +209,10 @@ fn completions_are_printed() {
 
 #[test]
 fn namespace_from_imports_are_resolved() {
-    let dir = tempfile::Builder::new().prefix("reqsleuth-").tempdir().unwrap();
+    let dir = tempfile::Builder::new()
+        .prefix("reqsleuth-")
+        .tempdir()
+        .unwrap();
     write(
         dir.path(),
         "cloud.py",
@@ -216,7 +231,10 @@ fn namespace_from_imports_are_resolved() {
 
 #[test]
 fn python2_fallback_imports_do_not_leak_into_requirements() {
-    let dir = tempfile::Builder::new().prefix("reqsleuth-").tempdir().unwrap();
+    let dir = tempfile::Builder::new()
+        .prefix("reqsleuth-")
+        .tempdir()
+        .unwrap();
     write(
         dir.path(),
         "compat.py",
@@ -304,7 +322,15 @@ fn explicit_venv_and_compatible_mode() {
     let venv = dir.path().join(".venv");
     let output = bin_without_env_vars()
         .arg(dir.path())
-        .args(["-q", "--no-header", "--pin", "compatible", "-o", "-", "--venv"])
+        .args([
+            "-q",
+            "--no-header",
+            "--pin",
+            "compatible",
+            "-o",
+            "-",
+            "--venv",
+        ])
         .arg(&venv)
         .output()
         .unwrap();
@@ -337,7 +363,9 @@ fn json_reports_installed_versions() {
         .unwrap();
     let value: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
     assert_eq!(value["external"]["pyyaml"]["installed_version"], "6.0.1");
-    assert!(value["external"]["numpy"].get("installed_version").is_none());
+    assert!(value["external"]["numpy"]
+        .get("installed_version")
+        .is_none());
 }
 
 #[test]

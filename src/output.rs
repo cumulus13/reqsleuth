@@ -24,7 +24,11 @@ fn describe(dep: &Dependency) -> String {
     let modules: Vec<&str> = dep.modules.iter().map(String::as_str).collect();
     let mut parts = vec![
         format!("import {}", modules.join(", ")),
-        format!("{} file{}", files.len(), if files.len() == 1 { "" } else { "s" }),
+        format!(
+            "{} file{}",
+            files.len(),
+            if files.len() == 1 { "" } else { "s" }
+        ),
     ];
     if dep.optional {
         parts.push("optional".to_string());
@@ -145,7 +149,10 @@ pub fn render_report(analysis: &Analysis) -> String {
         }
     ));
 
-    out.push_str(&format!("External packages ({}):\n", analysis.external.len()));
+    out.push_str(&format!(
+        "External packages ({}):\n",
+        analysis.external.len()
+    ));
     for dep in analysis.external.values() {
         let modules: Vec<&str> = dep.modules.iter().map(String::as_str).collect();
         let mut flags = Vec::new();
@@ -175,7 +182,10 @@ pub fn render_report(analysis: &Analysis) -> String {
     }
 
     let stdlib: Vec<String> = analysis.stdlib.keys().cloned().collect();
-    out.push_str(&format!("\nBuilt-in / standard library ({}):\n", stdlib.len()));
+    out.push_str(&format!(
+        "\nBuilt-in / standard library ({}):\n",
+        stdlib.len()
+    ));
     out.push_str(&wrap_names(&stdlib, "  ", 78));
 
     let local: Vec<String> = analysis.local.keys().cloned().collect();
@@ -316,7 +326,10 @@ mod tests {
 
     #[test]
     fn atomic_write_replaces_file() {
-        let tmp = tempfile::Builder::new().prefix("reqsleuth-").tempdir().unwrap();
+        let tmp = tempfile::Builder::new()
+            .prefix("reqsleuth-")
+            .tempdir()
+            .unwrap();
         let target = tmp.path().join("requirements.txt");
         write_atomic(&target, "one\n").unwrap();
         write_atomic(&target, "two\n").unwrap();

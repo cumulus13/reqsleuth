@@ -10,7 +10,6 @@ use anyhow::{bail, Context, Result};
 use clap::CommandFactory;
 
 use crate::analyze::{analyze, AnalyzeOptions};
-use clap_version_flag::colorful_version;
 use crate::cli::{Cli, Format};
 use crate::config::Config;
 use crate::mapping::DistMap;
@@ -20,6 +19,7 @@ use crate::requirements::{normalize_name, parse_requirements};
 use crate::scan::{self, ScanOptions};
 use crate::venv::{self, Environment};
 use crate::versions::{self, PinMode};
+use clap_version_flag::colorful_version;
 
 struct Ui {
     quiet: bool,
@@ -123,7 +123,10 @@ fn load_environment(cli: &Cli, roots: &[PathBuf]) -> Result<(Environment, String
             }
             dirs.push(dir.clone());
         }
-        let description = format!("{} site-packages path(s) given on the command line", dirs.len());
+        let description = format!(
+            "{} site-packages path(s) given on the command line",
+            dirs.len()
+        );
         return Ok((Environment::load(&dirs), description));
     }
 

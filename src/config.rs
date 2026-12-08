@@ -57,10 +57,9 @@ impl Config {
                 .with_context(|| format!("invalid TOML in '{}'", path.display()))?;
             match value.get("tool").and_then(|t| t.get("reqsleuth")) {
                 Some(section) => {
-                    let cfg = section
-                        .clone()
-                        .try_into::<Config>()
-                        .with_context(|| format!("invalid [tool.reqsleuth] in '{}'", path.display()))?;
+                    let cfg = section.clone().try_into::<Config>().with_context(|| {
+                        format!("invalid [tool.reqsleuth] in '{}'", path.display())
+                    })?;
                     Ok(Some(cfg))
                 }
                 None => Ok(None),

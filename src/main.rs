@@ -3,8 +3,8 @@
 use std::process::ExitCode;
 
 use clap::Parser;
-use reqsleuth::cli::Cli;
 use clap_version_flag::colorful_version;
+use reqsleuth::cli::Cli;
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().collect();

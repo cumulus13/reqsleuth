@@ -73,7 +73,15 @@ mod tests {
 
     #[test]
     fn recognises_stdlib() {
-        for name in ["os", "sys", "json", "asyncio", "__future__", "tomllib", "distutils"] {
+        for name in [
+            "os",
+            "sys",
+            "json",
+            "asyncio",
+            "__future__",
+            "tomllib",
+            "distutils",
+        ] {
             assert!(is_stdlib(name), "{name} should be stdlib");
         }
     }

@@ -235,7 +235,10 @@ impl Environment {
         let mut owners: HashMap<&str, Vec<&str>> = HashMap::new();
         for dist in &self.dists {
             for top in &dist.top_levels {
-                owners.entry(top.as_str()).or_default().push(dist.name.as_str());
+                owners
+                    .entry(top.as_str())
+                    .or_default()
+                    .push(dist.name.as_str());
             }
         }
         let mut out: Vec<(String, String)> = owners
@@ -378,8 +381,8 @@ pub fn interpreter_site_packages(python: &str) -> Result<Vec<PathBuf>> {
             String::from_utf8_lossy(&output.stderr).trim()
         );
     }
-    let paths: Vec<String> = serde_json::from_slice(&output.stdout)
-        .context("unexpected output from the interpreter")?;
+    let paths: Vec<String> =
+        serde_json::from_slice(&output.stdout).context("unexpected output from the interpreter")?;
     Ok(paths
         .into_iter()
         .map(PathBuf::from)
@@ -451,7 +454,11 @@ mod tests {
         assert!(found[0].ends_with("site-packages"));
 
         let w = tmp();
-        write(w.path(), "Lib/site-packages/x-1.0.dist-info/METADATA", "Name: x\nVersion: 1.0\n");
+        write(
+            w.path(),
+            "Lib/site-packages/x-1.0.dist-info/METADATA",
+            "Name: x\nVersion: 1.0\n",
+        );
         assert_eq!(site_packages_of(w.path()).len(), 1);
     }
 
@@ -497,9 +504,21 @@ mod tests {
     fn newer_metadata_wins_inside_one_directory() {
         let t = tmp();
         let sp = t.path().join("site-packages");
-        write(&sp, "foo-1.0.dist-info/METADATA", "Name: foo\nVersion: 1.0\n");
-        write(&sp, "foo-10.0.dist-info/METADATA", "Name: foo\nVersion: 10.0\n");
-        write(&sp, "foo-9.0.dist-info/METADATA", "Name: foo\nVersion: 9.0\n");
+        write(
+            &sp,
+            "foo-1.0.dist-info/METADATA",
+            "Name: foo\nVersion: 1.0\n",
+        );
+        write(
+            &sp,
+            "foo-10.0.dist-info/METADATA",
+            "Name: foo\nVersion: 10.0\n",
+        );
+        write(
+            &sp,
+            "foo-9.0.dist-info/METADATA",
+            "Name: foo\nVersion: 9.0\n",
+        );
         assert_eq!(Environment::load(&[sp]).get("foo").unwrap().version, "10.0");
     }
 
@@ -508,9 +527,20 @@ mod tests {
         let t = tmp();
         let a = t.path().join("a");
         let b = t.path().join("b");
-        write(&a, "foo-1.0.dist-info/METADATA", "Name: foo\nVersion: 1.0\n");
-        write(&b, "foo-2.0.dist-info/METADATA", "Name: foo\nVersion: 2.0\n");
-        assert_eq!(Environment::load(&[a, b]).get("foo").unwrap().version, "1.0");
+        write(
+            &a,
+            "foo-1.0.dist-info/METADATA",
+            "Name: foo\nVersion: 1.0\n",
+        );
+        write(
+            &b,
+            "foo-2.0.dist-info/METADATA",
+            "Name: foo\nVersion: 2.0\n",
+        );
+        assert_eq!(
+            Environment::load(&[a, b]).get("foo").unwrap().version,
+            "1.0"
+        );
     }
 
     #[test]
@@ -521,13 +551,16 @@ mod tests {
         assert_eq!(found.origin, "project directory");
         assert_eq!(found.dir, venv);
 
-        let found = detect_environment(&[t.path().to_path_buf()], Some(venv.clone()), None).unwrap();
+        let found =
+            detect_environment(&[t.path().to_path_buf()], Some(venv.clone()), None).unwrap();
         assert_eq!(found.origin, "VIRTUAL_ENV");
 
         let empty = tmp();
-        assert!(detect_environment(&[empty.path().to_path_buf()], None, None)
-            .map(|d| d.origin != "project directory")
-            .unwrap_or(true));
+        assert!(
+            detect_environment(&[empty.path().to_path_buf()], None, None)
+                .map(|d| d.origin != "project directory")
+                .unwrap_or(true)
+        );
     }
 
     #[test]
