@@ -69,7 +69,10 @@ pub fn format_spec(mode: PinMode, version: &str) -> String {
 /// Asks `python` for the installed version of each distribution in `names`.
 ///
 /// Distributions that are not installed map to `None`.
-pub fn installed_versions(python: &str, names: &[String]) -> Result<HashMap<String, Option<String>>> {
+pub fn installed_versions(
+    python: &str,
+    names: &[String],
+) -> Result<HashMap<String, Option<String>>> {
     let mut child = Command::new(python)
         .arg("-c")
         .arg(SCRIPT)

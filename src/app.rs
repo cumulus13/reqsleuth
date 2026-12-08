@@ -113,7 +113,10 @@ pub fn run(cli: Cli) -> Result<ExitCode> {
     let notebooks = cli.notebooks || config.notebooks.unwrap_or(false);
     let skip_type_checking = cli.skip_type_checking || config.skip_type_checking.unwrap_or(false);
 
-    let output_path: PathBuf = match (cli.output.clone().or_else(|| config.output.clone()), cli.format) {
+    let output_path: PathBuf = match (
+        cli.output.clone().or_else(|| config.output.clone()),
+        cli.format,
+    ) {
         (Some(path), _) => path,
         (None, Format::Requirements) => PathBuf::from("requirements.txt"),
         (None, _) => PathBuf::from("-"),
@@ -132,7 +135,10 @@ pub fn run(cli: Cli) -> Result<ExitCode> {
         max_file_size: cli.max_file_size,
         notebooks,
     })?;
-    ui.debug(format!("Found {} Python source file(s)", discovery.files.len()));
+    ui.debug(format!(
+        "Found {} Python source file(s)",
+        discovery.files.len()
+    ));
     if discovery.files.is_empty() {
         ui.warn("no Python files found");
     }
@@ -151,11 +157,15 @@ pub fn run(cli: Cli) -> Result<ExitCode> {
     for dir in config.src.iter().chain(cli.src.iter()) {
         match fs::canonicalize(dir) {
             Ok(path) => src_roots.push(path),
-            Err(_) => ui.warn(format!("source root '{}' does not exist, ignored", dir.display())),
+            Err(_) => ui.warn(format!(
+                "source root '{}' does not exist, ignored",
+                dir.display()
+            )),
         }
     }
-    let cwd = fs::canonicalize(std::env::current_dir().context("cannot determine working directory")?)
-        .context("cannot resolve working directory")?;
+    let cwd =
+        fs::canonicalize(std::env::current_dir().context("cannot determine working directory")?)
+            .context("cannot resolve working directory")?;
 
     let analyze_options = AnalyzeOptions {
         ignore: cli
@@ -227,7 +237,10 @@ pub fn run(cli: Cli) -> Result<ExitCode> {
                         format!("{}{}", dep.name, versions::format_spec(cli.pin, version)),
                     );
                 }
-                None => ui.warn(format!("{} is not installed for {python}; left unpinned", dep.name)),
+                None => ui.warn(format!(
+                    "{} is not installed for {python}; left unpinned",
+                    dep.name
+                )),
             }
         }
     }

@@ -66,7 +66,16 @@ fn kind_at<'a>(toks: &[Tok<'a>], i: usize) -> Option<Kind<'a>> {
 fn is_block_keyword(word: &str) -> bool {
     matches!(
         word,
-        "if" | "elif" | "else" | "try" | "except" | "finally" | "with" | "for" | "while" | "def" | "class"
+        "if" | "elif"
+            | "else"
+            | "try"
+            | "except"
+            | "finally"
+            | "with"
+            | "for"
+            | "while"
+            | "def"
+            | "class"
     )
 }
 
@@ -597,10 +606,7 @@ mod tests {
 
     #[test]
     fn dotted_and_aliased() {
-        assert_eq!(
-            mods("import a.b.c as d, e.f\n"),
-            ["a.b.c", "e.f"]
-        );
+        assert_eq!(mods("import a.b.c as d, e.f\n"), ["a.b.c", "e.f"]);
     }
 
     #[test]
@@ -647,7 +653,8 @@ mod tests {
 
     #[test]
     fn try_except_is_guarded() {
-        let src = "try:\n    import ujson as json\nexcept ImportError:\n    import json\nimport yaml\n";
+        let src =
+            "try:\n    import ujson as json\nexcept ImportError:\n    import json\nimport yaml\n";
         let got = extract_imports(src, ExtractOptions::default());
         assert!(got[0].context.guarded);
         assert!(got[1].context.guarded);
@@ -683,7 +690,10 @@ mod tests {
 
     #[test]
     fn dynamic_can_be_disabled() {
-        let got = extract_imports("__import__('requests')\n", ExtractOptions { dynamic: false });
+        let got = extract_imports(
+            "__import__('requests')\n",
+            ExtractOptions { dynamic: false },
+        );
         assert!(got.is_empty());
     }
 

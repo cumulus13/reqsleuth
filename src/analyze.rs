@@ -123,7 +123,9 @@ impl LocalIndex {
         let self_names = roots
             .iter()
             .map(|root| {
-                let is_package = dirs.get(root).is_some_and(|names| names.contains("__init__"));
+                let is_package = dirs
+                    .get(root)
+                    .is_some_and(|names| names.contains("__init__"));
                 if is_package {
                     root.file_name().and_then(|n| n.to_str()).map(String::from)
                 } else {
@@ -178,7 +180,12 @@ impl LocalIndex {
     }
 }
 
-fn classify(index: &LocalIndex, file: &SourceFile, imp: &ImportStmt, opts: &AnalyzeOptions) -> Origin {
+fn classify(
+    index: &LocalIndex,
+    file: &SourceFile,
+    imp: &ImportStmt,
+    opts: &AnalyzeOptions,
+) -> Origin {
     let top = imp.top_level();
     if imp.level > 0 || top.is_empty() {
         return Origin::Relative;
@@ -225,8 +232,17 @@ impl Acc {
 
 fn display_module(module: &str) -> String {
     let parts: Vec<&str> = module.split('.').collect();
-    let keep = if matches!(parts[0], "google" | "azure") { 3 } else { 1 };
-    parts.iter().take(keep).copied().collect::<Vec<_>>().join(".")
+    let keep = if matches!(parts[0], "google" | "azure") {
+        3
+    } else {
+        1
+    };
+    parts
+        .iter()
+        .take(keep)
+        .copied()
+        .collect::<Vec<_>>()
+        .join(".")
 }
 
 /// Shortens `path` relative to `cwd` when possible.
@@ -350,25 +366,53 @@ mod tests {
             path: PathBuf::from("/proj/a.py"),
             root: 0,
         };
-        let index = LocalIndex::build(std::slice::from_ref(&root), std::slice::from_ref(&file), &[]);
+        let index = LocalIndex::build(
+            std::slice::from_ref(&root),
+            std::slice::from_ref(&file),
+            &[],
+        );
         let o = opts();
-        assert_eq!(classify(&index, &file, &stmt("os.path", 0, false), &o), Origin::Stdlib);
-        assert_eq!(classify(&index, &file, &stmt("yaml", 0, false), &o), Origin::ThirdParty);
-        assert_eq!(classify(&index, &file, &stmt("a", 0, false), &o), Origin::Local);
-        assert_eq!(classify(&index, &file, &stmt("", 1, false), &o), Origin::Relative);
+        assert_eq!(
+            classify(&index, &file, &stmt("os.path", 0, false), &o),
+            Origin::Stdlib
+        );
+        assert_eq!(
+            classify(&index, &file, &stmt("yaml", 0, false), &o),
+            Origin::ThirdParty
+        );
+        assert_eq!(
+            classify(&index, &file, &stmt("a", 0, false), &o),
+            Origin::Local
+        );
+        assert_eq!(
+            classify(&index, &file, &stmt("", 1, false), &o),
+            Origin::Relative
+        );
     }
 
     #[test]
     fn legacy_python2_modules_are_builtin_unless_local() {
         let root = PathBuf::from("/proj");
         let files = [
-            SourceFile { path: PathBuf::from("/proj/a.py"), root: 0 },
-            SourceFile { path: PathBuf::from("/proj/Queue.py"), root: 0 },
+            SourceFile {
+                path: PathBuf::from("/proj/a.py"),
+                root: 0,
+            },
+            SourceFile {
+                path: PathBuf::from("/proj/Queue.py"),
+                root: 0,
+            },
         ];
         let index = LocalIndex::build(std::slice::from_ref(&root), &files, &[]);
         let o = opts();
-        assert_eq!(classify(&index, &files[0], &stmt("urllib2", 0, true), &o), Origin::Stdlib);
-        assert_eq!(classify(&index, &files[0], &stmt("Queue", 0, false), &o), Origin::Local);
+        assert_eq!(
+            classify(&index, &files[0], &stmt("urllib2", 0, true), &o),
+            Origin::Stdlib
+        );
+        assert_eq!(
+            classify(&index, &files[0], &stmt("Queue", 0, false), &o),
+            Origin::Local
+        );
     }
 
     #[test]

@@ -58,7 +58,11 @@ pub fn parse_requirements(text: &str) -> Vec<Requirement> {
             .chars()
             .take_while(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
             .collect();
-        if !name.chars().next().is_some_and(|c| c.is_ascii_alphanumeric()) {
+        if !name
+            .chars()
+            .next()
+            .is_some_and(|c| c.is_ascii_alphanumeric())
+        {
             continue;
         }
         found.push(Requirement {
