@@ -164,8 +164,9 @@ pub fn render_report(analysis: &Analysis) -> String {
             format!("  [{}]", flags.join(", "))
         };
         out.push_str(&format!(
-            "  {:<28} import {}  ({} usage{}){}\n",
+            "  {:<28} {:<12} import {}  ({} usage{}){}\n",
             dep.name,
+            dep.installed_version.as_deref().unwrap_or("-"),
             modules.join(", "),
             dep.usages.len(),
             if dep.usages.len() == 1 { "" } else { "s" },
@@ -252,6 +253,7 @@ mod tests {
             optional: false,
             type_checking_only: false,
             dynamic_only: false,
+            installed_version: None,
         }
     }
 

@@ -56,6 +56,9 @@ pub struct Dependency {
     pub type_checking_only: bool,
     /// Every usage is a dynamic `import_module("…")` call.
     pub dynamic_only: bool,
+    /// Version found in the selected Python environment (`--pin`, `--venv`, …).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub installed_version: Option<String>,
 }
 
 /// How often a stdlib or local module is imported.
@@ -219,6 +222,7 @@ impl Acc {
             optional,
             type_checking_only,
             dynamic_only,
+            installed_version: None,
         }
     }
 }

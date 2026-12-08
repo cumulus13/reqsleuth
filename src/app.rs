@@ -18,6 +18,7 @@ use crate::output;
 use crate::parser::ExtractOptions;
 use crate::requirements::{normalize_name, parse_requirements};
 use crate::scan::{self, ScanOptions};
+use crate::venv::{self, Environment};
 use crate::versions::{self, PinMode};
 
 struct Ui {
@@ -73,8 +74,13 @@ fn load_config(cli: &Cli) -> Result<Config> {
         .unwrap_or_default())
 }
 
-fn build_map(config: &Config, cli: &Cli) -> Result<DistMap> {
+/// Builds the import → distribution map. Later sources override earlier ones:
+/// built-in table, installed packages, configuration file, `--map`.
+fn build_map(config: &Config, cli: &Cli, installed: &[(String, String)]) -> Result<DistMap> {
     let mut map = DistMap::builtin();
+    for (import, dist) in installed {
+        map.insert(import.as_str(), dist.as_str());
+    }
     for (import, dist) in &config.map {
         map.insert(import.trim(), dist.trim());
     }
@@ -88,6 +94,66 @@ fn build_map(config: &Config, cli: &Cli) -> Result<DistMap> {
         map.insert(import.trim(), dist.trim());
     }
     Ok(map)
+}
+
+fn non_empty_path(name: &str) -> Option<PathBuf> {
+    std::env::var_os(name)
+        .filter(|value| !value.is_empty())
+        .map(PathBuf::from)
+}
+
+/// Selects the Python environment: explicit `--site-packages`/`--venv`, then `--python`,
+/// then `$VIRTUAL_ENV`, `$CONDA_PREFIX` and `.venv`-like folders, finally `python3`.
+fn load_environment(cli: &Cli, roots: &[PathBuf]) -> Result<(Environment, String)> {
+    if cli.venv.is_some() || !cli.site_packages.is_empty() {
+        let mut dirs: Vec<PathBuf> = Vec::new();
+        if let Some(venv_dir) = &cli.venv {
+            let found = venv::site_packages_of(venv_dir);
+            if found.is_empty() {
+                bail!(
+                    "no site-packages directory found in '{}' (is it a virtual environment?)",
+                    venv_dir.display()
+                );
+            }
+            dirs.extend(found);
+        }
+        for dir in &cli.site_packages {
+            if !dir.is_dir() {
+                bail!("site-packages directory '{}' does not exist", dir.display());
+            }
+            dirs.push(dir.clone());
+        }
+        let description = format!("{} site-packages path(s) given on the command line", dirs.len());
+        return Ok((Environment::load(&dirs), description));
+    }
+
+    if let Some(python) = &cli.python {
+        let dirs = venv::interpreter_site_packages(python)?;
+        if dirs.is_empty() {
+            bail!("interpreter '{python}' reported no site-packages directory");
+        }
+        return Ok((Environment::load(&dirs), format!("interpreter {python}")));
+    }
+
+    if let Some(found) = venv::detect_environment(
+        roots,
+        non_empty_path("VIRTUAL_ENV"),
+        non_empty_path("CONDA_PREFIX"),
+    ) {
+        let description = format!("{} (from {})", found.dir.display(), found.origin);
+        return Ok((Environment::load(&found.site_packages), description));
+    }
+
+    let python = versions::default_python();
+    match venv::interpreter_site_packages(python) {
+        Ok(dirs) if !dirs.is_empty() => {
+            Ok((Environment::load(&dirs), format!("interpreter {python}")))
+        }
+        _ => bail!(
+            "no Python environment found; activate a virtualenv or pass --venv DIR, \
+             --site-packages DIR or --python PATH"
+        ),
+    }
 }
 
 /// Runs the CLI and returns the process exit code.
@@ -119,7 +185,10 @@ pub fn run(cli: Cli) -> Result<ExitCode> {
     let notebooks = cli.notebooks || config.notebooks.unwrap_or(false);
     let skip_type_checking = cli.skip_type_checking || config.skip_type_checking.unwrap_or(false);
 
-    let output_path: PathBuf = match (cli.output.clone().or_else(|| config.output.clone()), cli.format) {
+    let output_path: PathBuf = match (
+        cli.output.clone().or_else(|| config.output.clone()),
+        cli.format,
+    ) {
         (Some(path), _) => path,
         (None, Format::Requirements) => PathBuf::from("requirements.txt"),
         (None, _) => PathBuf::from("-"),
@@ -138,12 +207,15 @@ pub fn run(cli: Cli) -> Result<ExitCode> {
         max_file_size: cli.max_file_size,
         notebooks,
     })?;
-    ui.debug(format!("Found {} Python source file(s)", discovery.files.len()));
+    ui.debug(format!(
+        "Found {} Python source file(s)",
+        discovery.files.len()
+    ));
     if discovery.files.is_empty() {
         ui.warn("no Python files found");
     }
 
-    // ---- parsing & analysis ---------------------------------------------------------------
+    // ---- parsing --------------------------------------------------------------------------
     let reports = scan::parse_files(&discovery.files, ExtractOptions { dynamic });
     for report in &reports {
         ui.trace(format!(
@@ -153,15 +225,41 @@ pub fn run(cli: Cli) -> Result<ExitCode> {
         ));
     }
 
+    // ---- installed environment (versions + exact import names) ---------------------------
+    let explicit_env = cli.venv.is_some() || !cli.site_packages.is_empty();
+    let want_env = explicit_env || (cli.pin != PinMode::Off && !cli.check);
+    let environment: Option<Environment> = if want_env {
+        let (environment, description) = load_environment(&cli, &discovery.roots)?;
+        ui.info(format!(
+            "Using Python environment: {description} ({} installed distribution(s))",
+            environment.len()
+        ));
+        if environment.is_empty() {
+            ui.warn("the selected environment has no installed distributions");
+        }
+        Some(environment)
+    } else {
+        None
+    };
+    let installed_overrides = environment
+        .as_ref()
+        .map(Environment::import_overrides)
+        .unwrap_or_default();
+
+    // ---- analysis -------------------------------------------------------------------------
     let mut src_roots = Vec::new();
     for dir in config.src.iter().chain(cli.src.iter()) {
         match fs::canonicalize(dir) {
             Ok(path) => src_roots.push(path),
-            Err(_) => ui.warn(format!("source root '{}' does not exist, ignored", dir.display())),
+            Err(_) => ui.warn(format!(
+                "source root '{}' does not exist, ignored",
+                dir.display()
+            )),
         }
     }
-    let cwd = fs::canonicalize(std::env::current_dir().context("cannot determine working directory")?)
-        .context("cannot resolve working directory")?;
+    let cwd =
+        fs::canonicalize(std::env::current_dir().context("cannot determine working directory")?)
+            .context("cannot resolve working directory")?;
 
     let analyze_options = AnalyzeOptions {
         ignore: cli
@@ -178,7 +276,7 @@ pub fn run(cli: Cli) -> Result<ExitCode> {
             .cloned()
             .collect::<HashSet<String>>(),
         src_roots,
-        map: build_map(&config, &cli)?,
+        map: build_map(&config, &cli, &installed_overrides)?,
         cwd,
     };
     let mut analysis = analyze(&discovery.roots, &reports, &analyze_options);
@@ -217,23 +315,46 @@ pub fn run(cli: Cli) -> Result<ExitCode> {
 
     // ---- versions -------------------------------------------------------------------------
     let mut specs: HashMap<String, String> = HashMap::new();
-    if cli.pin != PinMode::Off && !analysis.external.is_empty() {
-        let python = cli
-            .python
-            .clone()
-            .unwrap_or_else(|| versions::default_python().to_string());
-        let names: Vec<String> = analysis.external.values().map(|d| d.name.clone()).collect();
-        let found = versions::installed_versions(&python, &names)
-            .context("cannot resolve installed versions (needed by --pin)")?;
-        for (key, dep) in &analysis.external {
-            match found.get(&dep.name).and_then(|v| v.as_deref()) {
-                Some(version) => {
+    if let Some(environment) = &environment {
+        let mut missing: Vec<String> = Vec::new();
+        for (key, dep) in analysis.external.iter_mut() {
+            match environment.get(&dep.name) {
+                Some(dist) => {
+                    dep.installed_version = Some(dist.version.clone());
+                    if cli.pin == PinMode::Off {
+                        continue;
+                    }
+                    if dist.editable {
+                        ui.debug(format!(
+                            "{} is installed in editable mode; left unpinned",
+                            dep.name
+                        ));
+                        continue;
+                    }
                     specs.insert(
                         key.clone(),
-                        format!("{}{}", dep.name, versions::format_spec(cli.pin, version)),
+                        format!(
+                            "{}{}",
+                            dep.name,
+                            versions::format_spec(cli.pin, &dist.version)
+                        ),
                     );
                 }
-                None => ui.warn(format!("{} is not installed for {python}; left unpinned", dep.name)),
+                None => missing.push(dep.name.clone()),
+            }
+        }
+        if !missing.is_empty() && (cli.pin != PinMode::Off || cli.require_installed) {
+            for name in &missing {
+                ui.warn(format!(
+                    "{name} is not installed in the selected environment; left unpinned"
+                ));
+            }
+            if cli.require_installed {
+                bail!(
+                    "{} package(s) are not installed in the selected environment: {}",
+                    missing.len(),
+                    missing.join(", ")
+                );
             }
         }
     }

@@ -13,7 +13,9 @@ flowchart LR
     SCAN --> ANALYZE[analyze.rs<br/>classify + aggregate]
     ANALYZE --> STD[stdlib.rs]
     ANALYZE --> MAP[mapping.rs]
-    APP --> VER[versions.rs<br/>--pin]
+    APP --> VENV[venv.rs<br/>site-packages metadata]
+    VENV --> ANALYZE
+    APP --> VER[versions.rs<br/>--pin formatting]
     APP --> OUT[output.rs<br/>render + atomic write]
     OUT --> REQ[(requirements.txt)]
 ```
@@ -161,6 +163,7 @@ classDiagram
 | Lexer and edge cases | `src/parser.rs` unit tests |
 | Mapping, stdlib, requirements parsing, config, rendering | unit tests in each module |
 | File discovery (venv, globs, notebooks) | `src/scan.rs` unit tests with temp dirs |
+| Environment detection, `dist-info` parsing, import-name mapping | `src/venv.rs` unit tests with fake virtualenvs |
 | Whole binary (exit codes, stdout/JSON, check, preserve) | `tests/cli.rs` |
 
 ## 👤 Author

@@ -2,7 +2,9 @@
 
 All notable changes are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/) and the project uses [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.1.7]
+- Version detection from virtual environments: `--pin`, `--venv`, `--site-packages`, `--require-installed`. Versions are read from `*.dist-info` metadata (uv, pip, virtualenv, venv, poetry, pdm, pipenv, conda); `VIRTUAL_ENV`, `CONDA_PREFIX` and `.venv`-style folders are auto-detected. Import names are mapped to installed distributions via `top_level.txt`/`RECORD`.
+- `installed_version` in the JSON report.
 
 ### [0.1.2]
 - Minimum supported Rust version is now 1.85 (current releases of `toml`, `indexmap` and `hashbrown` require it).

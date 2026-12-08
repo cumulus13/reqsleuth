@@ -229,3 +229,124 @@ fn python2_fallback_imports_do_not_leak_into_requirements() {
         .unwrap();
     assert_eq!(String::from_utf8_lossy(&output.stdout), "requests\n");
 }
+
+const SITE: &str = ".venv/lib/python3.12/site-packages";
+
+fn project_with_venv() -> tempfile::TempDir {
+    let dir = tempfile::Builder::new()
+        .prefix("reqsleuth-")
+        .tempdir()
+        .unwrap();
+    let p = dir.path();
+    write(
+        p,
+        "app.py",
+        "import yaml\nimport requests\nimport numpy\nimport foobar\nimport torch\nimport os\n",
+    );
+    write(p, ".venv/pyvenv.cfg", "home = /usr/bin\n");
+    write(
+        p,
+        &format!("{SITE}/PyYAML-6.0.1.dist-info/METADATA"),
+        "Name: PyYAML\nVersion: 6.0.1\n",
+    );
+    write(
+        p,
+        &format!("{SITE}/PyYAML-6.0.1.dist-info/top_level.txt"),
+        "yaml\n",
+    );
+    write(
+        p,
+        &format!("{SITE}/requests-2.31.0.dist-info/METADATA"),
+        "Name: requests\nVersion: 2.31.0\n",
+    );
+    write(
+        p,
+        &format!("{SITE}/foo_bar-1.0.dist-info/METADATA"),
+        "Name: foo-bar\nVersion: 1.0\n",
+    );
+    write(
+        p,
+        &format!("{SITE}/foo_bar-1.0.dist-info/top_level.txt"),
+        "foobar\n",
+    );
+    write(
+        p,
+        &format!("{SITE}/torch-2.1.0+cu118.dist-info/METADATA"),
+        "Name: torch\nVersion: 2.1.0+cu118\n",
+    );
+    dir
+}
+
+fn bin_without_env_vars() -> Command {
+    let mut command = bin();
+    command.env_remove("VIRTUAL_ENV").env_remove("CONDA_PREFIX");
+    command
+}
+
+#[test]
+fn pin_reads_versions_from_project_venv() {
+    let dir = project_with_venv();
+    let output = bin_without_env_vars()
+        .arg(dir.path())
+        .args(["-q", "--no-header", "--pin", "exact", "-o", "-"])
+        .output()
+        .unwrap();
+    assert!(output.status.success());
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout),
+        "foo-bar==1.0\nnumpy\nPyYAML==6.0.1\nrequests==2.31.0\ntorch==2.1.0\n"
+    );
+}
+
+#[test]
+fn explicit_venv_and_compatible_mode() {
+    let dir = project_with_venv();
+    let venv = dir.path().join(".venv");
+    let output = bin_without_env_vars()
+        .arg(dir.path())
+        .args(["-q", "--no-header", "--pin", "compatible", "-o", "-", "--venv"])
+        .arg(&venv)
+        .output()
+        .unwrap();
+    assert!(output.status.success());
+    let text = String::from_utf8_lossy(&output.stdout);
+    assert!(text.contains("requests~=2.31\n"));
+    assert!(text.contains("PyYAML~=6.0\n"));
+}
+
+#[test]
+fn require_installed_fails_for_missing_packages() {
+    let dir = project_with_venv();
+    let status = bin_without_env_vars()
+        .arg(dir.path())
+        .args(["-q", "--pin", "exact", "--require-installed", "-o", "-"])
+        .status()
+        .unwrap();
+    assert_eq!(status.code(), Some(2));
+}
+
+#[test]
+fn json_reports_installed_versions() {
+    let dir = project_with_venv();
+    let venv = dir.path().join(".venv");
+    let output = bin_without_env_vars()
+        .arg(dir.path())
+        .args(["-q", "-f", "json", "--venv"])
+        .arg(&venv)
+        .output()
+        .unwrap();
+    let value: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(value["external"]["pyyaml"]["installed_version"], "6.0.1");
+    assert!(value["external"]["numpy"].get("installed_version").is_none());
+}
+
+#[test]
+fn invalid_venv_is_an_error() {
+    let dir = project_with_venv();
+    let status = bin_without_env_vars()
+        .arg(dir.path())
+        .args(["-q", "--venv", "/definitely/not/a/venv", "-o", "-"])
+        .status()
+        .unwrap();
+    assert_eq!(status.code(), Some(2));
+}

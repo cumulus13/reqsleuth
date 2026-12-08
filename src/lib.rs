@@ -12,7 +12,8 @@
 //! | [`scan`]         | Gitignore-aware file discovery and parallel parsing         |
 //! | [`analyze`]      | Classification (stdlib / local / third-party) + aggregation |
 //! | [`mapping`]      | Import name → PyPI distribution name (`yaml` → `PyYAML`)    |
-//! | [`versions`]     | Optional version pinning from an installed interpreter      |
+//! | [`venv`]         | Environment detection, installed versions and import names  |
+//! | [`versions`]     | Formatting of version specifiers (`==`, `>=`, `~=`)         |
 //! | [`output`]       | Rendering (requirements / JSON / pyproject) and atomic I/O  |
 //! | [`requirements`] | Parsing of existing requirements files                      |
 //! | [`config`]       | `.reqsleuth.toml` / `[tool.reqsleuth]` support              |
@@ -38,6 +39,7 @@ pub mod parser;
 pub mod requirements;
 pub mod scan;
 pub mod stdlib;
+pub mod venv;
 pub mod versions;
 
 pub use app::run;

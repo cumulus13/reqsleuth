@@ -29,14 +29,16 @@ pub enum Format {
 standard library (built-in), local or third-party, and writes the third-party \
 distributions to requirements.txt (or any file given with -o).\n\n\
 It needs no Python interpreter: imports are extracted with a fast, \
-error-tolerant lexer. Use --pin to read versions from an installed interpreter.",
+error-tolerant lexer. Use --pin to add the versions installed in your virtual \
+environment (uv, pip, virtualenv, poetry, conda); they are read from site-packages.",
     after_help = "EXAMPLES:\n  \
 reqsleuth                          Scan ., write ./requirements.txt\n  \
 reqsleuth src tests -o reqs.txt    Scan two directories, custom output\n  \
 reqsleuth -o -                     Print to stdout\n  \
 reqsleuth --report -o /dev/null    Only show the classification report\n  \
 reqsleuth --check                  CI mode: fail if requirements.txt misses imports\n  \
-reqsleuth --pin compatible         Add ~=X.Y specifiers from the active Python\n  \
+reqsleuth --pin exact            Pin versions found in .venv / $VIRTUAL_ENV\n  \
+reqsleuth --pin compatible --venv ~/.venvs/app --require-installed\n  \
 reqsleuth -f json -o -             Machine-readable output\n\n\
 Exit codes: 0 success, 1 --check found problems, 2 error."
 )]
@@ -105,13 +107,26 @@ pub struct Cli {
     #[arg(short, long, value_name = "N", default_value_t = 0)]
     pub jobs: usize,
 
-    /// Add version specifiers using the packages installed for --python.
+    /// Add version specifiers taken from the installed packages (see --venv).
     #[arg(long, value_enum, default_value_t = PinMode::Off)]
     pub pin: PinMode,
 
-    /// Python interpreter used by --pin [default: python3, or python on Windows].
+    /// Virtual environment to read versions from (uv, pip, virtualenv, poetry, conda, ...).
+    /// Default: $VIRTUAL_ENV, $CONDA_PREFIX, then .venv/venv/env next to the project.
+    #[arg(long, value_name = "DIR")]
+    pub venv: Option<PathBuf>,
+
+    /// site-packages directory to read versions from (repeatable).
+    #[arg(long, value_name = "DIR")]
+    pub site_packages: Vec<PathBuf>,
+
+    /// Ask this Python interpreter for its site-packages instead of detecting an environment.
     #[arg(long, value_name = "PATH")]
     pub python: Option<String>,
+
+    /// Fail when a detected package is not installed in the selected environment.
+    #[arg(long)]
+    pub require_installed: bool,
 
     /// Keep the existing specifiers of packages already listed in the output file.
     #[arg(long)]

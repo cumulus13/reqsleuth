@@ -23,7 +23,7 @@
 - **Fast** – parallel parsing (rayon), `.gitignore` aware, skips virtualenvs (`pyvenv.cfg`), `site-packages`, caches.
 - **CI friendly** – `--check` exits `1` when `requirements.txt` misses imported packages (`--strict` also flags unused entries).
 - **Safe writes** – atomic file replacement; `--preserve` keeps your existing version pins.
-- **Version pinning** – `--pin exact|min|compatible` reads installed versions through `importlib.metadata`.
+- **Version detection** – `--pin exact|min|compatible` reads the installed versions straight from `site-packages` of your virtual environment (uv, pip, virtualenv, venv, poetry, pdm, conda; auto-detected from `$VIRTUAL_ENV`, `$CONDA_PREFIX` or `.venv`), with no Python process. The same metadata gives exact import → package names. Use `--venv DIR` to choose one and `--require-installed` to fail on missing packages.
 - **Multiple formats** – `requirements`, `json` (full report) and `pyproject` (`dependencies = [...]`).
 - **Config files** – `.reqsleuth.toml`, `reqsleuth.toml` or `[tool.reqsleuth]` in `pyproject.toml`.
 - **Shell completions** – `reqsleuth --completions bash|zsh|fish|powershell|elvish`.
@@ -55,7 +55,8 @@ reqsleuth src tests -o reqs.txt # several paths, custom output
 reqsleuth -o -                  # print to stdout
 reqsleuth --report              # also print built-in / local / external breakdown
 reqsleuth --check               # CI: fail if requirements.txt is out of date
-reqsleuth --pin compatible      # requests~=2.31 using the active Python
+reqsleuth --pin exact           # requests==2.31.0 from .venv / $VIRTUAL_ENV (uv, pip, ...)
+reqsleuth --pin compatible --venv ~/.venvs/app   # requests~=2.31
 ```
 
 Example `--report` output:
@@ -107,7 +108,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for more diagrams.
 ## Limitations
 
 - Import analysis is static. Computed names (`import_module(name)`) and plugins loaded at runtime cannot be detected.
-- Versions are only added with `--pin` (installed packages) or `--preserve` (existing file). reqsleuth never contacts PyPI.
+- Versions are only added with `--pin` (packages installed in an environment) or `--preserve` (existing file). reqsleuth never contacts PyPI, so a package that is not installed cannot be pinned.
 - A local directory that shadows a PyPI package name is treated as local.
 - The mapping table is curated, not exhaustive. Use `--map IMPORT=DIST` for the rest.
 
