@@ -100,7 +100,6 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for more diagrams.
 | [docs/USAGE.md](docs/USAGE.md) | Every option with examples, CI recipes, exit codes |
 | [docs/CONFIGURATION.md](docs/CONFIGURATION.md) | Configuration file reference |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Design, modules, Mermaid diagrams |
-| [docs/PUBLISHING.md](docs/PUBLISHING.md) | Releasing to crates.io and GitHub |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Development workflow |
 | [SECURITY.md](SECURITY.md) | Reporting vulnerabilities |
 | [CHANGELOG.md](CHANGELOG.md) | Release notes |

@@ -34,7 +34,7 @@ reqsleuth --pin compatible      # tambahkan versi (~=X.Y) dari Python yang aktif
 - Format output: `requirements`, `json`, `pyproject`.
 - File konfigurasi: `.reqsleuth.toml` atau `[tool.reqsleuth]` di `pyproject.toml`.
 
-Dokumentasi lengkap (bahasa Inggris): [README.md](README.md), [docs/USAGE.md](docs/USAGE.md), [docs/CONFIGURATION.md](docs/CONFIGURATION.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/PUBLISHING.md](docs/PUBLISHING.md).
+Dokumentasi lengkap (bahasa Inggris): [README.md](README.md), [docs/USAGE.md](docs/USAGE.md), [docs/CONFIGURATION.md](docs/CONFIGURATION.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)).
 
 ## Lisensi
 
