@@ -114,7 +114,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for more diagrams.
 
 ## Minimum supported Rust version
 
-Rust **1.80**. Raising it is considered a minor-version change.
+Rust **1.85**. Raising it is considered a minor-version change.
 
 ## License
 

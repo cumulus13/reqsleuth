@@ -1,0 +1,73 @@
+name: Prepare release
+
+# Run from the Actions tab: "Prepare release" -> "Run workflow" -> enter e.g. 0.1.0.
+# It bumps the version, updates the changelog, tags the commit and starts the
+# Release workflow (build binaries, GitHub release, publish to crates.io).
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "New version without the leading v (e.g. 0.1.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Validate version
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          if ! printf '%s' "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'; then
+            echo "::error::'$VERSION' is not a valid semantic version"
+            exit 1
+          fi
+          if git rev-parse "v$VERSION" >/dev/null 2>&1; then
+            echo "::error::tag v$VERSION already exists"
+            exit 1
+          fi
+
+      - name: Check crate name on crates.io
+        run: |
+          name=$(cargo metadata --no-deps --format-version 1 | python3 -c 'import sys,json; print(json.load(sys.stdin)["packages"][0]["name"])')
+          code=$(curl -s -o /dev/null -w '%{http_code}' -A "release-workflow (github actions)" "https://crates.io/api/v1/crates/$name" || true)
+          if [ "$code" = "404" ]; then
+            echo "::notice::crate name '$name' is not taken yet"
+          else
+            echo "::warning::crates.io answered HTTP $code for '$name' (already published, possibly by you; the first publish fails if someone else owns the name)"
+          fi
+
+      - name: Bump version and changelog
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          sed -i -E '0,/^version = ".*"/s//version = "'"$VERSION"'"/' Cargo.toml
+          today=$(date -u +%F)
+          sed -i "0,/^## \[Unreleased\]/s//## [Unreleased]\n\n## [$VERSION] - $today/" CHANGELOG.md
+          cargo generate-lockfile
+          cargo test --all-features
+
+      - name: Commit, tag and start the release
+        env:
+          VERSION: ${{ inputs.version }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "release: v$VERSION"
+          git tag "v$VERSION"
+          git push origin HEAD "v$VERSION"
+          gh workflow run release.yml --ref "v$VERSION"

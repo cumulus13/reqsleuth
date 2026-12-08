@@ -1,0 +1,63 @@
+name: Autofix
+
+# Formats the code, applies machine-fixable clippy suggestions and makes sure
+# Cargo.lock exists, then commits the result back to the branch.
+# Nobody has to run these tools locally.
+
+on:
+  push:
+    branches: ["**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: autofix-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  autofix:
+    if: github.actor != 'github-actions[bot]' && github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+
+      - name: cargo fmt
+        run: cargo fmt --all
+
+      - name: cargo clippy --fix
+        run: cargo clippy --fix --allow-dirty --allow-staged --all-targets --all-features
+        continue-on-error: true
+
+      - name: cargo fmt (after clippy)
+        run: cargo fmt --all
+
+      - name: Make sure Cargo.lock exists
+        run: test -f Cargo.lock || cargo generate-lockfile
+
+      - name: Commit and push changes
+        id: commit
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A
+            git commit -m "chore: autofix (cargo fmt, clippy --fix, lockfile)"
+            git push
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Commits made with GITHUB_TOKEN do not start workflows, so start CI explicitly.
+      - name: Re-run CI on the fixed commit
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run ci.yml --ref "$GITHUB_REF_NAME"

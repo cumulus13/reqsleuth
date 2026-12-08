@@ -1,56 +1,49 @@
 # Publishing
 
-## 1. Pick and verify the crate name
+Everything runs in GitHub Actions. Nothing has to be installed or executed locally.
 
-The name `reqsleuth` was chosen because no crate with that name turned up in searches. Names can be taken at any time, so verify right before publishing:
+## One-time setup (in the GitHub web UI)
 
-```bash
-cargo search reqsleuth          # should list no exact match
-cargo publish --dry-run         # also fails early if the name is taken
-```
+1. Replace `YOUR_GITHUB_USER` in `Cargo.toml` and the docs (edit the files on GitHub or push them).
+2. Create a crates.io API token (Account Settings → API Tokens, scopes `publish-new` and `publish-update`).
+3. Add it as repository secret **`CARGO_REGISTRY_TOKEN`** (Settings → Secrets and variables → Actions).
+4. Settings → Actions → General → *Workflow permissions* → **Read and write permissions** (the autofix and release workflows push commits and tags).
 
-Fallback names: `pyreqsleuth`, `importsleuth`, `reqsnoop`. If you rename, update `Cargo.toml` (`name`, `[[bin]]`), `CARGO_BIN_EXE_*` in `tests/cli.rs`, the `--completions` name in `src/app.rs`, and the docs.
+## Workflows
 
-## 2. One-time setup
+| Workflow | Trigger | What it does |
+|----------|---------|--------------|
+| `autofix.yml` | every push to a branch | `cargo fmt`, `cargo clippy --fix`, creates `Cargo.lock`, commits the result and re-runs CI |
+| `ci.yml` | push to `main`, PRs, manual | clippy (`-D warnings`), tests on Linux/macOS/Windows, MSRV 1.85, rustdoc, `cargo package` |
+| `security.yml` | weekly, `Cargo.*` changes, manual | `cargo audit` |
+| `prepare-release.yml` | **manual** | validates the version, checks the crate name on crates.io, bumps `Cargo.toml` and `CHANGELOG.md`, runs the tests, commits, tags and starts `release.yml` |
+| `release.yml` | tag `vX.Y.Z` or started by `prepare-release` | tests, builds binaries for 6 targets, creates the GitHub release with `SHA256SUMS`, publishes to crates.io |
 
-1. Create the GitHub repository and replace `YOUR_GITHUB_USER` everywhere (`Cargo.toml`, README, docs).
-2. Run `cargo fmt && cargo clippy --fix --allow-dirty && cargo test` once, then commit **`Cargo.lock`** (this is a binary crate).
-3. Create a crates.io API token (Account Settings → API Tokens, scope `publish-new` + `publish-update`) and store it as the repository secret `CARGO_REGISTRY_TOKEN`.
-4. (Recommended) Create a GitHub environment named `release` with required reviewers and move the secret there.
+## Releasing
 
-## 3. Release process
+Actions tab → **Prepare release** → *Run workflow* → enter the version (e.g. `0.1.0`).
 
 ```mermaid
 flowchart TD
-    A[Update version in Cargo.toml<br/>and CHANGELOG.md] --> B[Merge to main, CI green]
-    B --> C[git tag vX.Y.Z && git push --tags]
-    C --> D[release.yml: verify tag == Cargo.toml version]
-    D --> E[Run tests]
-    E --> F[Build binaries<br/>linux gnu/musl/arm64, macOS x64/arm64, windows]
-    F --> G[Create GitHub release<br/>archives + SHA256SUMS]
-    E --> H[cargo publish to crates.io]
+    A[Run workflow: Prepare release] --> B[Validate version + check crate name]
+    B --> C[Bump Cargo.toml + CHANGELOG, run tests]
+    C --> D[Commit + tag vX.Y.Z]
+    D --> E[release.yml]
+    E --> F[Verify tag == Cargo.toml version]
+    F --> G[Tests]
+    G --> H[Build 6 targets]
+    H --> I[GitHub release + SHA256SUMS]
+    G --> J[Publish to crates.io]
 ```
 
-```bash
-# example
-sed -i 's/^version = ".*"/version = "0.1.0"/' Cargo.toml
-cargo build && git commit -am "release: v0.1.0"
-git tag v0.1.0 && git push origin main --tags
-```
+## Crate name
 
-## 4. Manual publish (fallback)
+`reqsleuth` was chosen because no crate with that name turned up in searches. The *Prepare release* workflow reports the crates.io status of the name in its log (`not taken yet` or a warning). If it is taken, change `name` in `Cargo.toml` (and the binary name in `[[bin]]`, `tests/cli.rs`, `src/app.rs`). Fallback names: `pyreqsleuth`, `importsleuth`, `reqsnoop`.
 
-```bash
-cargo login
-cargo package --list      # inspect the files that will be uploaded
-cargo publish
-```
+## After publishing
 
-## 5. After publishing
-
-- `cargo install reqsleuth` should work.
 - docs.rs builds automatically from the doc comments.
-- To retract a broken release: `cargo yank --version X.Y.Z`.
+- To retract a broken release run the *Yank* step manually from crates.io (`Versions` tab) or publish a fixed patch version with *Prepare release*.
 
 ## Versioning policy
 

@@ -8,6 +8,7 @@ use std::collections::HashSet;
 use std::sync::LazyLock;
 
 /// All known standard-library top-level module names.
+#[rustfmt::skip]
 pub const STDLIB_MODULES: &[&str] = &[
     "__future__", "__main__", "_collections_abc", "_thread", "_typeshed", "abc", "aifc",
     "annotationlib", "antigravity", "argparse", "array", "ast", "asynchat", "asyncio", "asyncore",
@@ -43,6 +44,7 @@ pub const STDLIB_MODULES: &[&str] = &[
 ///
 /// They typically appear in `try: import urllib2 / except ImportError:` fallbacks.
 /// They are only treated as built-in when no local module has the same name.
+#[rustfmt::skip]
 pub const LEGACY_PY2_MODULES: &[&str] = &[
     "BaseHTTPServer", "CGIHTTPServer", "ConfigParser", "Cookie", "HTMLParser", "Queue",
     "ScrolledText", "SimpleHTTPServer", "SimpleXMLRPCServer", "SocketServer", "StringIO",

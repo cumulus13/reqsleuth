@@ -4,19 +4,14 @@ Thanks for helping! Bug reports, mapping additions and parser edge cases are esp
 
 ## Setup
 
-```bash
-git clone https://github.com/YOUR_GITHUB_USER/reqsleuth && cd reqsleuth
-cargo test
-```
+Fork the repository and push a branch; all checks run in GitHub Actions.
 
 ## Before opening a PR
 
-```bash
-cargo fmt --all
-cargo clippy --all-targets --all-features -- -D warnings
-cargo test --all-features
-RUSTDOCFLAGS="-D warnings" cargo doc --no-deps
-```
+Formatting (`cargo fmt`), machine-fixable clippy warnings and `Cargo.lock` are handled by the
+**Autofix** workflow, which commits the fixes to your branch. CI then runs clippy with
+`-D warnings`, the tests on Linux/macOS/Windows, the MSRV build and rustdoc.
+Just push and watch the Actions tab.
 
 ## Guidelines
 

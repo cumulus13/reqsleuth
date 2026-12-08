@@ -4,6 +4,7 @@ on:
   push:
     branches: [main,master]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -16,16 +17,6 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
-  fmt:
-    name: rustfmt
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rustfmt
-      - run: cargo fmt --all -- --check
-
   clippy:
     name: clippy
     runs-on: ubuntu-latest
@@ -51,14 +42,14 @@ jobs:
       - run: cargo test --all-features
 
   msrv:
-    name: MSRV 1.80
+    name: MSRV 1.85
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: rustup toolchain install stable 1.80.0 --profile minimal
+      - run: rustup toolchain install stable 1.85.0 --profile minimal
       # Resolve dependency versions that are compatible with the MSRV.
       - run: CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS=fallback cargo +stable generate-lockfile
-      - run: cargo +1.80.0 build --locked
+      - run: cargo +1.85.0 build --locked
 
   docs:
     name: rustdoc
